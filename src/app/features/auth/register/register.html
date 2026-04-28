@@ -1,0 +1,122 @@
+<div class="auth-wrapper relative overflow-hidden bg-[#f8f5f2] min-h-screen flex items-center justify-center p-6">
+    <!-- Liquid Background Blobs -->
+    <div class="blob blob-purple absolute -top-40 right-1/4 w-[600px] h-[600px] animate-glow"></div>
+    <div class="blob blob-cyan absolute top-1/4 -left-20 w-[500px] h-[500px] animate-glow" style="animation-delay: -4s"></div>
+    <div class="blob blob-blue absolute -bottom-40 -right-20 w-[700px] h-[700px] animate-glow" style="animation-delay: -2s"></div>
+  
+    <div class="glass-panel w-full max-w-lg overflow-hidden relative z-10 animate-fade-in my-8 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.2)]">
+      <!-- Header Section -->
+      <div class="pt-12 pb-8 px-12 text-center bg-white/20 border-b border-white/30">
+          <div class="inline-flex items-center gap-3 mb-6 cursor-pointer group transition-transform hover:scale-105" (click)="gotoHome()">
+              <div class="w-12 h-12 bg-slate-900 rounded-2xl shadow-xl flex items-center justify-center text-white font-black italic text-2xl">c</div>
+              <span class="text-4xl font-black tracking-tighter text-slate-800 italic">cam-cms</span>
+          </div>
+          <h2 class="text-2xl font-black text-slate-800 mb-2 italic tracking-tight">Access Genesis</h2>
+          <p class="text-[10px] text-slate-500 font-black uppercase tracking-[0.3em] opacity-60">Join the Liquid Web Revolution</p>
+      </div>
+  
+      <!-- Form Section -->
+      <div class="px-12 py-12">
+          <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="space-y-6">
+              
+              <!-- Name Field -->
+              <div class="group">
+                  <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2.5 ml-4">Entity Identity (Full Name)</label>
+                  <div class="relative">
+                      <input 
+                          type="text" 
+                          formControlName="name"
+                          placeholder="Liquid User"
+                          class="glass-input w-full text-slate-800 font-bold placeholder:text-slate-200"
+                      >
+                      @if(name.invalid && (name.dirty || name.touched)){
+                          <span class="absolute -bottom-5 left-5 text-[9px] font-black text-rose-500 uppercase tracking-widest italic opacity-80">Identity signature required</span>
+                      }
+                  </div>
+              </div>
+
+              <!-- Email Field -->
+              <div class="group">
+                  <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2.5 ml-4">Network ID (Email Address)</label>
+                  <div class="relative">
+                      <input 
+                          type="email" 
+                          formControlName="email"
+                          placeholder="name@liquid.com"
+                          class="glass-input w-full text-slate-800 font-bold placeholder:text-slate-200"
+                      >
+                      @if(email.invalid && (email.dirty || email.touched)){
+                          <span class="absolute -bottom-5 left-5 text-[9px] font-black text-rose-500 uppercase tracking-widest italic opacity-80">Valid network ID required</span>
+                      }
+                  </div>
+              </div>
+  
+              <!-- Passphrase Row -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div class="group">
+                      <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2.5 ml-4">Secure Pass</label>
+                      <div class="relative">
+                          <input 
+                              type="password" 
+                              formControlName="password"
+                              placeholder="••••••••"
+                              class="glass-input w-full text-slate-800 font-bold"
+                          >
+                      </div>
+                  </div>
+                  <div class="group">
+                      <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2.5 ml-4">Verify Pass</label>
+                      <div class="relative">
+                          <input 
+                              type="password" 
+                              formControlName="confirmPassword"
+                              placeholder="••••••••"
+                              class="glass-input w-full text-slate-800 font-bold"
+                          >
+                      </div>
+                  </div>
+              </div>
+
+              <!-- Security Signal -->
+              <div class="space-y-3 pt-2">
+                @if(password.invalid && (password.dirty || password.touched)){
+                    <div class="bg-purple-500/10 border border-purple-500/20 p-4 rounded-[2rem] backdrop-blur-md">
+                        <p class="text-[9px] font-black text-purple-700 uppercase tracking-widest leading-relaxed">
+                            <span class="text-xs mr-2">🔒</span> Integrity Required: <br>
+                            U/L Case, Num, Spec, Min 8
+                        </p>
+                    </div>
+                }
+                
+                @if(registerForm.errors?.['passwordMismatch'] && (confirmPassword.dirty || confirmPassword.touched)){
+                    <div class="bg-rose-500/10 border border-rose-500/20 p-4 rounded-[2rem] backdrop-blur-md">
+                        <p class="text-[9px] font-black text-rose-600 text-center uppercase tracking-widest">Passphrase Mismatch Detected</p>
+                    </div>
+                }
+              </div>
+
+              <div class="pt-6">
+                  <app-button 
+                      name="Generate Access Genesis" 
+                      class="w-full" 
+                      [disabled]="registerForm.invalid"
+                  ></app-button>
+              </div>
+  
+              <div class="text-center pt-2">
+                  <p class="text-sm text-slate-500 font-bold">
+                      Already in the Liquid Web? 
+                      <button type="button" (click)="gotoLogin()" class="text-purple-600 hover:underline italic font-black ml-1">Initiate Portal</button>
+                  </p>
+              </div>
+          </form>
+      </div>
+  
+      <!-- Bottom Decorative Bar -->
+      <div class="bg-white/10 py-5 border-t border-white/20 flex justify-center gap-10">
+          <div class="flex items-center gap-2">
+              <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest italic opacity-60 text-center">Protocol: V2.1 Liquid-Shift Ready</span>
+          </div>
+      </div>
+    </div>
+  </div>

@@ -1,0 +1,91 @@
+<div class="auth-wrapper relative overflow-hidden bg-[#f8f5f2] min-h-screen flex items-center justify-center p-6">
+    <!-- Liquid Background Blobs -->
+    <div class="blob blob-purple absolute -top-40 -left-20 w-[600px] h-[600px] animate-glow"></div>
+    <div class="blob blob-cyan absolute top-1/2 -right-20 w-[500px] h-[500px] animate-glow" style="animation-delay: -3s"></div>
+    <div class="blob blob-blue absolute -bottom-40 left-1/4 w-[700px] h-[700px] animate-glow" style="animation-delay: -6s"></div>
+  
+    <div class="glass-panel w-full max-w-md overflow-hidden relative z-10 animate-fade-in shadow-[0_50px_100px_-20px_rgba(0,0,0,0.2)]">
+      <!-- Header Section -->
+      <div class="pt-12 pb-8 px-12 text-center bg-white/20 border-b border-white/30">
+          <div class="inline-flex items-center gap-3 mb-6 cursor-pointer group transition-transform hover:scale-105" (click)="gotoHome()">
+              <div class="w-12 h-12 bg-slate-900 rounded-2xl shadow-xl flex items-center justify-center text-white font-black italic text-2xl">c</div>
+              <span class="text-4xl font-black tracking-tighter text-slate-800 italic">cam-cms</span>
+          </div>
+          <h2 class="text-2xl font-black text-slate-800 mb-2 italic tracking-tight">Login Portal</h2>
+          <p class="text-[10px] text-slate-500 font-black uppercase tracking-[0.3em] opacity-60">Enter the Liquid Domain</p>
+      </div>
+  
+      <!-- Form Section -->
+      <div class="px-12 py-12">
+          <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="space-y-8">
+              <!-- Email Field -->
+              <div class="group">
+                  <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 ml-4">Access ID (Email)</label>
+                  <div class="relative">
+                      <input 
+                          type="email" 
+                          formControlName="email"
+                          placeholder="name@liquid.com"
+                          class="glass-input w-full text-slate-800 font-bold placeholder:text-slate-300"
+                      >
+                      @if(email.invalid && (email.dirty || email.touched)){
+                          <span class="absolute -bottom-6 left-5 text-[9px] font-black text-rose-500 uppercase tracking-widest italic opacity-80">Invalid ID signature</span>
+                      }
+                  </div>
+              </div>
+  
+              <!-- Password Field -->
+              <div class="group">
+                  <div class="flex justify-between items-center mb-3 px-4">
+                      <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Passphrase</label>
+                      <a href="#" class="text-[9px] font-black text-purple-600 uppercase tracking-widest hover:underline italic">Recover</a>
+                  </div>
+                  <div class="relative">
+                      <input 
+                          type="password" 
+                          formControlName="password"
+                          placeholder="••••••••"
+                          class="glass-input w-full text-slate-800 font-bold placeholder:text-slate-300"
+                      >
+                      @if(password.invalid && (password.dirty || password.touched)){
+                          <span class="absolute -bottom-6 left-5 text-[9px] font-black text-rose-500 uppercase tracking-widest italic opacity-80">Passphrase required</span>
+                      }
+                  </div>
+              </div>
+  
+              @if(message){
+                  <div class="bg-rose-500/10 border border-rose-500/20 p-4 rounded-3xl backdrop-blur-md">
+                      <p class="text-[10px] font-black text-rose-600 text-center uppercase tracking-widest">{{message}}</p>
+                  </div>
+              }
+  
+              <div class="pt-6">
+                  <app-button 
+                      name="Initiate Login" 
+                      class="w-full" 
+                      [disabled]="loginForm.invalid"
+                  ></app-button>
+              </div>
+  
+              <div class="text-center pt-4">
+                  <p class="text-sm text-slate-500 font-bold">
+                    Need a workspace? 
+                    <button type="button" (click)="gotoRegister()" class="text-purple-600 hover:underline italic font-black ml-1">Create Access</button>
+                  </p>
+              </div>
+          </form>
+      </div>
+  
+      <!-- Bottom Decorative Bar -->
+      <div class="bg-white/10 py-5 border-t border-white/20 flex justify-center gap-10">
+          <div class="flex items-center gap-2">
+              <div class="w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.8)]"></div>
+              <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest italic opacity-60">Liquid Core</span>
+          </div>
+          <div class="flex items-center gap-2">
+              <div class="w-1.5 h-1.5 rounded-full bg-purple-400 shadow-[0_0_10px_rgba(168,85,247,0.8)]"></div>
+              <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest italic opacity-60">Glass Auth</span>
+          </div>
+      </div>
+    </div>
+  </div>

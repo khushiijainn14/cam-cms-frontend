@@ -1,0 +1,62 @@
+<div class="min-h-screen bg-pink-40 p-8">
+  <div class="flex items-center justify-between mb-10">
+    <h1 class="text-3xl font-extrabold text-gray-900 tracking-tight">Template Gallery</h1>
+    <app-button [name]="'Create Template'" (click)="createTemplate()"
+      class="transform hover:scale-105 transition-transform duration-200">
+    </app-button>
+  </div>
+
+  @if(isLoading){
+  <div class="flex flex-col items-center justify-center py-20">
+    <p class="text-gray-500 mt-4 font-medium ">Loading templates...</p>
+  </div>
+  }@else if(templates.length > 0 && templates) {
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+    @for (template of templates; track template.id) {
+    <div
+      class="group bg-white rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 border border-gray-100 overflow-hidden flex flex-col justify-between">
+
+      <!-- Card Image/Placeholder -->
+      <div class="h-48 bg-white border-b border-gray-100 overflow-hidden group-hover:bg-gray-50 transition-colors relative">
+        @if (template.previewHtml) {
+        <div class="pointer-events-none" 
+             [style.min-height.px]="218"
+             style="transform: scale(0.22); transform-origin: top left; width: 454%;"
+             [innerHTML]="template.previewHtml">
+        </div>
+        } @else {
+        <div class="flex items-center justify-center h-full">
+          <svg class="w-1mp6 h-16 text-blue-300 group-hover:text-blue-400 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"></path>
+          </svg>
+        </div>
+        }
+      </div>
+
+      <!-- Card Content -->
+      <div class="p-6">
+        <h3 class="text-xl font-bold text-gray-800 mb-4 line-clamp-1" [title]="template.name">
+          {{ template.name }}
+        </h3>
+
+        <div class="flex items-center space-x-3 mt-4">
+          <app-button [name]="'Edit'" (click)="editTemplate(template)" class="flex-1">
+          </app-button>
+
+          <app-button [name]="'Delete'" (click)="deleteTemplate(template.id)" class="flex-1">
+          </app-button>
+        </div>
+      </div>
+    </div>
+    }
+  </div>
+  } @else {
+  <div class="flex flex-col items-center justify-center py-20 bg-white rounded-3xl shadow-sm border border-gray-100">
+
+    <h3 class="text-xl font-semibold text-gray-900">No templates found</h3>
+    <p class="text-gray-500 mt-2 mb-8">Get started by creating your first template.</p>
+    <app-button [name]="'Create First Template'" (click)="createTemplate()"></app-button>
+  </div>
+  }
+
+</div>

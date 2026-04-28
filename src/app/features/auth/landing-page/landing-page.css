@@ -1,0 +1,49 @@
+/* Liquid Glass Page Specific Styling */
+
+.landing-wrapper {
+  color: #1e293b;
+}
+
+.title-glow {
+  text-shadow: 0 0 40px rgba(168, 85, 247, 0.2);
+}
+
+.browser-frame {
+  transform: perspective(2000px) rotateX(2deg);
+}
+
+.container-shadow {
+  box-shadow: inset 0 1px 1px rgba(0,0,0,0.2);
+}
+
+/* Redefining progress animation for liquid style */
+@keyframes progress-liquid {
+  from { width: 0%; transform: scaleX(0); }
+  to { width: 100%; transform: scaleX(1); }
+}
+
+.animate-progress {
+  animation: progress-liquid 2.5s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+  transform-origin: left;
+}
+
+/* Glass Template Cards */
+.template-img-wrapper {
+  transform: perspective(1000px);
+}
+
+/* High-Gloss Highlights */
+.header .glass-panel::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 10%;
+  right: 10%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.8), transparent);
+}
+
+/* Smooth Scrolling */
+html {
+  scroll-behavior: smooth;
+}
