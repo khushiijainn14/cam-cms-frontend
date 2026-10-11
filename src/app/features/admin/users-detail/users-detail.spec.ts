@@ -1,5 +1,4 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-
 import { UsersDetail } from './users-detail';
 
 describe('UsersDetail', () => {
@@ -14,7 +13,7 @@ describe('UsersDetail', () => {
 
     fixture = TestBed.createComponent(UsersDetail);
     component = fixture.componentInstance;
-    await fixture.whenStable();
+    fixture.detectChanges();
   });
 
   it('should create', () => {

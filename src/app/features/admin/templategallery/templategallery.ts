@@ -61,6 +61,7 @@ export class Templategallery {
   editTemplate(template: any) {
     this.adminservice.setTemplateId(template.id);
     this.adminservice.setTemplateName(template.name);
+    this.adminservice.setSections(template.sections || []);
     this.router.navigate(['/adminSide/createTemplate']);
   }
 

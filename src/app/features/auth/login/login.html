@@ -1,4 +1,4 @@
-<div class="auth-wrapper relative overflow-hidden bg-[#f8f5f2] min-h-screen flex items-center justify-center p-6">
+<div class="relative overflow-hidden bg-[#f8f5f2] min-h-screen flex items-center justify-center p-6 [perspective:1000px]">
     <!-- Liquid Background Blobs -->
     <div class="blob blob-purple absolute -top-40 -left-20 w-[600px] h-[600px] animate-glow"></div>
     <div class="blob blob-cyan absolute top-1/2 -right-20 w-[500px] h-[500px] animate-glow" style="animation-delay: -3s"></div>
@@ -64,6 +64,7 @@
                       name="Initiate Login" 
                       class="w-full" 
                       [disabled]="loginForm.invalid"
+                      (click)="onSubmit()"
                   ></app-button>
               </div>
   

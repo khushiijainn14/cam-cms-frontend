@@ -15,8 +15,8 @@ import { HistoryService, TemplateState } from '../../../core/services/history/hi
   templateUrl: './create-template.html',
   styleUrl: './create-template.css',
 })
-export class CreateTemplate implements OnInit, OnDestroy {
 
+export class CreateTemplate implements OnInit, OnDestroy {
   elements: any[] = [];
   sections: any[] = [];
   tempName: string = '';
@@ -34,6 +34,7 @@ export class CreateTemplate implements OnInit, OnDestroy {
   isModalOpen: boolean = false;
   isCMSModalOpen: boolean = false;
   isPagesModalOpen: boolean = false;
+  isSectionsOrderModalOpen: boolean = false;
   allCollections: any[] = [];
   selectedCollection: any = null;
   collectionItems: any[] = [];
@@ -77,18 +78,43 @@ export class CreateTemplate implements OnInit, OnDestroy {
   loadPages(templateId: number) {
     this.adminservices.getPages(templateId).subscribe({
       next: (pages: any) => {
-        this.pages = pages;
+        this.pages = pages || [];
         if (this.pages.length > 0) {
           // If we have pages, select the first one (usually Home)
           this.selectPage(this.pages[0], false); // Pass false to skip saving history during initial load
-          // Force first snapshot
           setTimeout(() => this.saveHistory(), 500);
         } else {
-          // This shouldn't happen with new logic, but handled for safety
-          console.warn('No pages found for template');
+          // Check if sections already exist in service
+          const serviceSections = this.adminservices.getSections();
+          if (serviceSections && serviceSections.length > 0) {
+            this.processSections(serviceSections);
+          } else {
+            this.adminservices.getTemplateSections(templateId).subscribe({
+              next: (sections: any) => this.processSections(sections),
+              error: (err) => console.error('Error fetching template sections:', err)
+            });
+          }
+          // Also create a default Home page for this template
+          this.adminservices.addPage({ templateId, name: 'Home', slug: 'home' }).subscribe({
+            next: (newPage: any) => {
+              this.pages = [newPage];
+              this.currentPage = newPage;
+            }
+          });
         }
       },
-      error: (err) => console.error('Error fetching pages:', err)
+      error: (err) => {
+        console.error('Error fetching pages:', err);
+        const serviceSections = this.adminservices.getSections();
+        if (serviceSections && serviceSections.length > 0) {
+          this.processSections(serviceSections);
+        } else {
+          this.adminservices.getTemplateSections(templateId).subscribe({
+            next: (sections: any) => this.processSections(sections),
+            error: (e) => console.error('Fallback getTemplateSections error:', e)
+          });
+        }
+      }
     });
   }
 
@@ -147,8 +173,9 @@ export class CreateTemplate implements OnInit, OnDestroy {
     }));
     this.header = this.sections.find(s => s.section_type === 'header');
     this.footer = this.sections.find(s => s.section_type === 'footer');
-    this.middleSections = this.sections.filter(s => s.section_type === 'other');
-
+    this.middleSections = this.sections
+      .filter(s => s.section_type === 'other')
+      .sort((a, b) => Number(a.section_order) - Number(b.section_order));
     // Fetch collection items for bound sections
     this.sections.forEach(s => {
       if (s.collection_id) {
@@ -160,7 +187,6 @@ export class CreateTemplate implements OnInit, OnDestroy {
         });
       }
     });
-
     this.cdr.detectChanges();
   }
 
@@ -356,44 +382,72 @@ export class CreateTemplate implements OnInit, OnDestroy {
   }
 
   onSectionReorder(event: CdkDragDrop<any[]>) {
+    if (event.previousIndex === event.currentIndex) return;
     this.saveHistory();
     moveItemInArray(this.middleSections, event.previousIndex, event.currentIndex);
-    const currentIndex = event.currentIndex;
-    let prevOrder: number;
-    let nextOrder: number;
+    this.persistReorderedMiddleSections();
+  }
 
-    if (currentIndex === 0) {
-      prevOrder = this.header.section_order;
-    } else {
-      prevOrder = this.middleSections[currentIndex - 1].section_order;
-    }
+  moveSectionUp(section: any, index: number, event?: Event) {
+    if (event) event.stopPropagation();
+    if (index <= 0) return;
+    this.saveHistory();
+    moveItemInArray(this.middleSections, index, index - 1);
+    this.persistReorderedMiddleSections();
+  }
 
-    if (currentIndex === this.middleSections.length - 1) {
-      nextOrder = this.footer.section_order;
-    } else {
-      nextOrder = this.middleSections[currentIndex + 1].section_order;
-    }
+  moveSectionDown(section: any, index: number, event?: Event) {
+    if (event) event.stopPropagation();
+    if (index >= this.middleSections.length - 1) return;
+    this.saveHistory();
+    moveItemInArray(this.middleSections, index, index + 1);
+    this.persistReorderedMiddleSections();
+  }
 
-    const movedSection = this.middleSections[currentIndex];
+  persistReorderedMiddleSections() {
     const templateId = this.adminservices.getTemplateId();
+    if (!templateId) return;
+
+    const orderedIds = this.middleSections.map((s: any) => s.id);
 
     this.adminservices.reorderSections({
       templateId,
-      sectionId: movedSection.id,
-      prevOrder,
-      nextOrder
+      orderedIds
     }).subscribe({
-      next: (res: any) => {
-        movedSection.section_order = res.newOrder;
+      next: () => {
+        this.middleSections.forEach((s: any, idx: number) => {
+          s.section_order = 50 + (idx + 1) * 50;
+        });
         this.sections = [
-          this.header,
+          ...(this.header ? [this.header] : []),
           ...this.middleSections,
-          this.footer
-        ].sort((a, b) => a.section_order - b.section_order);
+          ...(this.footer ? [this.footer] : [])
+        ].sort((a: any, b: any) => a.section_order - b.section_order);
+        this.cdr.detectChanges();
       },
-      error: (err) => console.error(err)
+      error: (err) => console.error('Error persisting reordered sections:', err)
     });
     this.cdr.detectChanges();
+  }
+
+  openSectionsOrderModal() {
+    this.isSectionsOrderModalOpen = true;
+    this.cdr.detectChanges();
+  }
+
+  closeSectionsOrderModal() {
+    this.isSectionsOrderModalOpen = false;
+    this.cdr.detectChanges();
+  }
+
+  getSectionDisplayName(section: any, fallbackName: string): string {
+    if (section?.element_name) return section.element_name;
+    const changed = section?.changed_data;
+    const def = section?.default_data;
+    if (changed?.heading || def?.heading) return changed?.heading || def?.heading;
+    if (changed?.title || def?.title) return changed?.title || def?.title;
+    if (changed?.hero_title || def?.hero_title) return changed?.hero_title || def?.hero_title;
+    return fallbackName;
   }
 
   renderHtml(html: string, section: any): string {
@@ -423,7 +477,7 @@ export class CreateTemplate implements OnInit, OnDestroy {
       if (placeholder) {
         const trimmedKey = key.trim();
         const value = data[trimmedKey] !== undefined ? data[trimmedKey] : placeholder;
-        return `<span class="editable-field" contenteditable="true" data-key="${trimmedKey}">${value}</span>`;
+        return `<span class="editable-field cursor-text inline-block min-w-[20px] min-h-[1.2em] transition-all duration-200 ease-in-out border border-transparent hover:bg-blue-500/5 hover:border-blue-500/20 hover:rounded focus:bg-white focus:outline-none" contenteditable="true" data-key="${trimmedKey}">${value}</span>`;
       }
       return match;
     });
@@ -552,8 +606,36 @@ export class CreateTemplate implements OnInit, OnDestroy {
     });
   }
 
-  previewTemplate() {
+  isPreviewMode: boolean = false;
 
+  previewTemplate() {
+    this.isPreviewMode = true;
+  }
+
+  closePreview() {
+    this.isPreviewMode = false;
+  }
+
+  renderPreviewHtml(html: string, section: any): string {
+    if (!html) return '';
+
+    // If section is bound to a collection and has items, loop through them
+    if (section._collectionItems && section._collectionItems.length > 0) {
+      return section._collectionItems.map((item: any) => {
+        const itemData = { ...section?.default_data, ...section?.changed_data, ...item.data };
+        return this.renderSinglePreviewHtml(html, itemData);
+      }).join('');
+    }
+
+    const data = { ...section?.default_data, ...section?.changed_data };
+    return this.renderSinglePreviewHtml(html, data);
+  }
+
+  private renderSinglePreviewHtml(html: string, data: any): string {
+    return html.replace(/\{\{(.*?)\}\}/g, (match: string, key: string) => {
+      const trimmedKey = key.trim();
+      return data[trimmedKey] !== undefined ? data[trimmedKey] : match;
+    });
   }
 
   // Image Upload Methods
@@ -566,19 +648,16 @@ export class CreateTemplate implements OnInit, OnDestroy {
   onImageUpload(event: any) {
     const file = event.target.files[0];
     if (!file) return;
-
     this.isUploading = true;
     this.adminservices.uploadImage(file).subscribe({
       next: (res: any) => {
         this.allImages.unshift(res);
         this.isUploading = false;
-        
         // Auto-select for the field if we're in the modal
         if (this.currentEditingKey) {
           this.onImageSelect(this.currentEditingKey, res.url);
           this.currentEditingKey = null;
         }
-        
         this.cdr.detectChanges();
       },
       error: (err) => {

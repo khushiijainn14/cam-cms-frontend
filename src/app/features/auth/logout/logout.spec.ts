@@ -1,5 +1,4 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-
 import { Logout } from './logout';
 
 describe('Logout', () => {
@@ -14,7 +13,7 @@ describe('Logout', () => {
 
     fixture = TestBed.createComponent(Logout);
     component = fixture.componentInstance;
-    await fixture.whenStable();
+    fixture.detectChanges();
   });
 
   it('should create', () => {

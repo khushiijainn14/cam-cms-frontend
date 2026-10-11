@@ -3,10 +3,10 @@ import { LandingPage } from './features/auth/landing-page/landing-page';
 import { Login } from './features/auth/login/login';
 import { Register } from './features/auth/register/register';
 import { AdminSide } from './features/admin/admin-side/admin-side';
-import { UserSide } from './features/users/user-side/user-side';
 import { CreateTemplate } from './features/admin/create-template/create-template';
 import { Templategallery } from './features/admin/templategallery/templategallery';
 import { UsersDetail } from './features/admin/users-detail/users-detail';
+import { UserSide } from './features/users/user-side/user-side';
 
 export const routes: Routes = [
   { path: '', component: LandingPage },
@@ -22,6 +22,14 @@ export const routes: Routes = [
       { path: '', redirectTo: 'templateGallery', pathMatch: 'full' }
     ]
   },
-  { path: 'userSide', component: UserSide },
+  { 
+    path: 'userSide', 
+    component: UserSide
+  },
+  {
+    path: 'template/:id',
+    loadComponent: () => import('./features/users/template-preview/template-preview').then(m => m.TemplatePreview)
+  },
+
   { path: '**', redirectTo: '' }
 ];

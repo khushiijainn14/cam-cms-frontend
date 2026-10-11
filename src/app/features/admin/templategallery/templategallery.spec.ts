@@ -1,5 +1,4 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-
 import { Templategallery } from './templategallery';
 
 describe('Templategallery', () => {
@@ -14,7 +13,7 @@ describe('Templategallery', () => {
 
     fixture = TestBed.createComponent(Templategallery);
     component = fixture.componentInstance;
-    await fixture.whenStable();
+    fixture.detectChanges();
   });
 
   it('should create', () => {

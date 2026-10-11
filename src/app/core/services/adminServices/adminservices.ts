@@ -43,7 +43,7 @@ export class Adminservices {
   updateSection(data: any) {
     return this.http.put(`${this.API_URL}/updateSection`, data);
   }
-  reorderSections(data: { templateId: number, sectionId: number, prevOrder: number, nextOrder: number }) {
+  reorderSections(data: { templateId: number, sectionId?: number, prevOrder?: number, nextOrder?: number, orderedIds?: number[] }) {
     return this.http.post(`${this.API_URL}/reorderSections`, data);
   }
   updateTemplateName(data: { templateId: number, name: string }) {

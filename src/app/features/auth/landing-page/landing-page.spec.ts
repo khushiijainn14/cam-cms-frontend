@@ -1,5 +1,4 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-
 import { LandingPage } from './landing-page';
 
 describe('LandingPage', () => {
@@ -14,7 +13,7 @@ describe('LandingPage', () => {
 
     fixture = TestBed.createComponent(LandingPage);
     component = fixture.componentInstance;
-    await fixture.whenStable();
+    fixture.detectChanges();
   });
 
   it('should create', () => {

@@ -1,0 +1,57 @@
+<div class="min-h-screen bg-gray-50 flex flex-col">
+  
+  <!-- Header Bar -->
+  <div class="sticky top-0 z-50 bg-slate-900 text-white p-4 flex justify-between items-center shadow-md shrink-0">
+    <div class="flex flex-col">
+      <span class="font-bold text-lg">Template Preview</span>
+      <span class="text-xs text-slate-300">Viewing: {{ templateName }}</span>
+    </div>
+    <button (click)="goBack()"
+      class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-bold transition shadow hover:shadow-lg">
+      Back to Templates
+    </button>
+  </div>
+
+  <!-- Loading State -->
+  @if (isLoading) {
+    <div class="flex-grow flex items-center justify-center">
+      <div class="flex flex-col items-center gap-3">
+        <div class="w-10 h-10 border-4 border-gray-200 border-t-blue-600 rounded-full animate-spin"></div>
+        <p class="text-gray-500">Loading preview...</p>
+      </div>
+    </div>
+  }
+  
+  <!-- Error State -->
+  @else if (hasError) {
+    <div class="flex-grow flex items-center justify-center p-6">
+      <div class="bg-white p-8 rounded-xl shadow-sm border border-red-100 text-center max-w-md w-full">
+        <div class="w-16 h-16 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">
+          !
+        </div>
+        <h3 class="text-xl font-bold text-gray-900 mb-2">Error Loading Template</h3>
+        <p class="text-gray-600 mb-6">{{ errorMessage }}</p>
+        <button (click)="goBack()" class="w-full bg-slate-900 text-white px-4 py-3 rounded-lg font-semibold hover:bg-slate-800 transition">
+          Return to Gallery
+        </button>
+      </div>
+    </div>
+  }
+  
+  <!-- Content -->
+  @else {
+    <div class="flex-grow w-full bg-white shadow-xl max-w-full overflow-hidden flex flex-col">
+      @for (section of sections; track section?.id) {
+        @if (section) {
+          <div [innerHTML]="renderPreviewHtml(section.section_html, section)"></div>
+        }
+      }
+      
+      @if (sections.length === 0) {
+        <div class="py-20 text-center text-gray-500">
+          This template has no sections to display.
+        </div>
+      }
+    </div>
+  }
+</div>
