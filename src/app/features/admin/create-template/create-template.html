@@ -5,14 +5,36 @@
       Create your template
     </h1>
     <br class="shrink-0">
-    <div class="flex justify-between items-center px-6 shrink-0">
-      <div class="flex-grow flex justify-center">
+    <div class="flex flex-wrap justify-between items-center px-6 shrink-0 gap-4">
+      <div class="flex-grow flex flex-wrap items-center justify-center gap-3">
         <input
-          class="text-center px-4 py-2 border border-[#dbeafe] rounded-lg bg-white focus:outline-none focus:border-[#3b82f6] transition w-64"
+          class="text-center px-4 py-2 border border-[#dbeafe] rounded-lg bg-white focus:outline-none focus:border-[#3b82f6] transition w-60 text-sm font-semibold"
           placeholder="Enter Template Name" [value]="tempName" (input)="onNameChange($event)">
+
+        <select
+          class="px-3.5 py-2 border border-[#dbeafe] rounded-lg bg-white focus:outline-none focus:border-[#3b82f6] transition text-sm font-medium text-gray-700 shadow-sm"
+          [value]="tempCategory"
+          (change)="onCategoryChange($any($event.target).value)"
+          title="Select Template Category"
+        >
+          @for (cat of categories; track cat) {
+            <option [value]="cat">{{ cat }}</option>
+          }
+        </select>
+
+        <input
+          class="px-4 py-2 border border-[#dbeafe] rounded-lg bg-white focus:outline-none focus:border-[#3b82f6] transition w-72 text-xs"
+          placeholder="Short description (optional)" [value]="tempDescription" (input)="onDescriptionChange($any($event.target).value)">
       </div>
-      <app-button [name]="'Preview'" (click)="previewTemplate()"></app-button>
-      <app-button [name]="saveButtonText" (click)="saveTemplate()" [disabled]="isSaving"></app-button>
+      <div class="flex items-center gap-2">
+        <button id="admin-open-media-library-btn" type="button" (click)="openMediaLibrary()"
+          class="px-4 py-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 font-semibold text-xs rounded-lg shadow-sm transition inline-flex items-center gap-1.5"
+          title="Open Media Library">
+          <span>📷 Media Library</span>
+        </button>
+        <app-button [name]="'Preview'" (click)="previewTemplate()"></app-button>
+        <app-button [name]="saveButtonText" (click)="saveTemplate()" [disabled]="isSaving"></app-button>
+      </div>
     </div>
     <br class="shrink-0">
 
@@ -235,56 +257,72 @@
         <div class="space-y-2">
           <label class="block text-sm font-bold text-gray-700 capitalize">{{key.replace('_', ' ')}}</label>
 
-          @if (editingSection.element_schema[key] === 'image') {
-          <div class="space-y-4">
-            <div class="flex gap-4 items-end">
+          @if (isImageField(key, editingSection.element_schema)) {
+          <div class="space-y-4 p-4 bg-gray-50/80 rounded-xl border border-gray-200">
+            <div class="flex gap-4 items-start">
               <div
-                class="w-32 h-32 rounded-xl border-2 border-dashed border-gray-200 overflow-hidden bg-gray-50 flex items-center justify-center relative group">
+                class="w-24 h-24 rounded-xl border-2 border-dashed border-gray-300 overflow-hidden bg-white flex items-center justify-center relative group shrink-0 shadow-sm">
                 @if (editingSection.changed_data[key] || editingSection.default_data[key]) {
                 <img [src]="editingSection.changed_data[key] || editingSection.default_data[key]"
                   class="w-full h-full object-cover">
                 } @else {
-                <div class="text-center p-2">
-                  <span class="text-gray-400 text-[10px]">No image selected</span>
+                <div class="text-center p-2 text-gray-400 text-[10px]">
+                  <span>No image</span>
                 </div>
                 }
                 <div
                   class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
                   <label class="cursor-pointer text-white text-xs font-bold underline">
                     Change
-                    <input type="file" class="hidden" (change)="onImageUpload($event); currentEditingKey = key"
-                      accept="image/*">
+                    <input type="file" class="hidden" (change)="onImageUpload($event, key)"
+                      accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml">
                   </label>
                 </div>
               </div>
+
               <div class="flex-grow space-y-2">
                 <input type="text" [value]="editingSection.changed_data[key] || editingSection.default_data[key] || ''"
                   (input)="onFieldChange(key, $any($event.target).value)"
-                  class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:ring-2 focus:ring-blue-500 outline-none transition text-sm"
-                  placeholder="Or paste an image URL">
-                <p class="text-[10px] text-gray-400 italic">Pro tip: You can also just paste a URL above.</p>
+                  class="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none transition text-xs bg-white"
+                  placeholder="Paste image URL or choose below...">
+
+                <div class="flex items-center gap-2">
+                  <button type="button" (click)="openMediaLibrary(key)"
+                    class="px-3 py-1.5 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg shadow-sm transition">
+                    Browse Library
+                  </button>
+                  <label class="cursor-pointer px-3 py-1.5 text-xs font-semibold bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-lg shadow-sm transition">
+                    Upload
+                    <input type="file" class="hidden" (change)="onImageUpload($event, key)"
+                      accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml">
+                  </label>
+                  @if (editingSection.changed_data[key] || editingSection.default_data[key]) {
+                    <button type="button" (click)="clearImage(key)"
+                      class="px-2 py-1 text-xs text-red-600 hover:text-red-700 font-medium">
+                      Clear
+                    </button>
+                  }
+                </div>
               </div>
             </div>
 
-            <div class="space-y-2">
-              <p class="text-xs font-bold text-gray-500">Recently Uploaded</p>
+            @if (allImages.length > 0) {
+            <div class="space-y-1.5">
+              <p class="text-[11px] font-bold text-gray-500">Recently Uploaded</p>
               <div
-                class="grid grid-cols-5 gap-2 max-h-48 overflow-y-auto p-1 bg-gray-50 rounded-xl border border-gray-100">
-                @for (img of allImages; track img.id) {
+                class="grid grid-cols-6 gap-2 max-h-36 overflow-y-auto p-1 bg-white rounded-xl border border-gray-200">
+                @for (img of allImages.slice(0, 12); track img.id) {
                 <div (click)="onImageSelect(key, img.url)"
                   class="aspect-square rounded-lg border-2 cursor-pointer overflow-hidden hover:scale-105 transition-all shadow-sm"
                   [class.border-blue-600]="(editingSection.changed_data[key] || editingSection.default_data[key]) === img.url"
-                  [class.border-transparent]="(editingSection.changed_data[key] || editingSection.default_data[key]) !== img.url">
+                  [class.border-transparent]="(editingSection.changed_data[key] || editingSection.default_data[key]) !== img.url"
+                  title="Select image">
                   <img [src]="img.url" class="w-full h-full object-cover">
-                </div>
-                }
-                @if (allImages.length === 0) {
-                <div class="col-span-5 py-8 text-center text-gray-400 text-sm italic">
-                  No images uploaded yet.
                 </div>
                 }
               </div>
             </div>
+            }
           </div>
           } @else if (editingSection.element_schema[key] === 'textarea') {
           <textarea (input)="onFieldChange(key, $any($event.target).value)"
@@ -489,4 +527,145 @@
     </div>
   </div>
   }
+
+  <!-- Admin Media Library Modal -->
+  @if (isMediaLibraryModalOpen) {
+  <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[10000] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col border border-gray-200 overflow-hidden">
+      
+      <!-- Modal Header -->
+      <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-gray-50">
+        <div>
+          <h3 class="font-bold text-gray-900 text-lg">Media Library</h3>
+          <p class="text-xs text-gray-500">
+            @if (mediaLibraryTargetKey) {
+              Select or upload an image for <span class="font-semibold text-blue-600">{{ mediaLibraryTargetKey.replace('_', ' ') }}</span>.
+            } @else {
+              Manage template media assets and uploaded photos.
+            }
+          </p>
+        </div>
+        <button (click)="closeMediaLibrary()" class="text-gray-400 hover:text-gray-600 text-2xl font-bold">&times;</button>
+      </div>
+
+      <!-- Upload Zone & Search Bar -->
+      <div class="p-6 border-b border-gray-100 bg-white space-y-4">
+        
+        <!-- Drag & Drop Upload Area -->
+        <div 
+          (drop)="onFileDrop($event)"
+          (dragover)="onFileDragOver($event)"
+          (dragleave)="onFileDragLeave($event)"
+          [class.border-blue-500]="isDraggingFile"
+          [class.bg-blue-50]="isDraggingFile"
+          class="border-2 border-dashed border-gray-300 hover:border-blue-400 rounded-xl p-5 text-center transition-all bg-gray-50/60">
+          
+          @if (isUploading) {
+            <div class="flex flex-col items-center justify-center gap-2 py-2">
+              <div class="w-7 h-7 border-4 border-gray-200 border-t-blue-600 rounded-full animate-spin"></div>
+              <p class="text-xs font-semibold text-blue-600">Uploading image to server...</p>
+            </div>
+          } @else {
+            <div class="flex flex-col items-center justify-center gap-1.5">
+              <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              </svg>
+              <p class="text-xs text-gray-600">
+                <span class="font-semibold text-blue-600 cursor-pointer">Click to browse</span> or drag and drop your image here
+              </p>
+              <p class="text-[10px] text-gray-400">JPG, PNG, WEBP, GIF, SVG up to 5MB</p>
+              <label class="mt-1 inline-block cursor-pointer">
+                <input type="file" class="hidden" accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml"
+                       (change)="onImageUpload($event)" />
+                <span class="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-sm cursor-pointer transition inline-block">
+                  Upload Image
+                </span>
+              </label>
+            </div>
+          }
+        </div>
+
+        <!-- Feedback Alert Messages -->
+        @if (uploadError) {
+          <div class="p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-xs flex items-center justify-between">
+            <span>{{ uploadError }}</span>
+            <button (click)="uploadError = ''" class="text-red-500 font-bold ml-2 text-sm">&times;</button>
+          </div>
+        }
+        @if (uploadSuccess) {
+          <div class="p-3 bg-green-50 border border-green-200 text-green-700 rounded-lg text-xs flex items-center justify-between">
+            <span>{{ uploadSuccess }}</span>
+            <button (click)="uploadSuccess = ''" class="text-green-500 font-bold ml-2 text-sm">&times;</button>
+          </div>
+        }
+
+        <!-- Search Input -->
+        <div class="relative">
+          <input 
+            type="text" 
+            placeholder="Search images by filename..." 
+            [value]="imageSearchQuery"
+            (input)="onSearchImages($any($event.target).value)"
+            class="w-full pl-9 pr-8 py-2 rounded-lg border border-gray-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500" />
+          <svg class="w-4 h-4 text-gray-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          @if (imageSearchQuery) {
+            <button (click)="onSearchImages('')" class="absolute right-2.5 top-2 text-xs text-gray-400 hover:text-gray-600 font-bold">✕</button>
+          }
+        </div>
+
+      </div>
+
+      <!-- Images Grid Content -->
+      <div class="p-6 overflow-y-auto flex-1 max-h-[45vh]">
+        @if (isLoadingImages) {
+          <div class="flex items-center justify-center py-12">
+            <div class="w-7 h-7 border-3 border-gray-200 border-t-blue-600 rounded-full animate-spin"></div>
+          </div>
+        } @else if (allImages.length > 0) {
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+            @for (img of allImages; track img.id) {
+              <div 
+                class="group relative rounded-xl border border-gray-200 overflow-hidden bg-gray-50 aspect-square hover:shadow-md transition shadow-sm cursor-pointer"
+                (click)="mediaLibraryTargetKey ? onImageSelect(mediaLibraryTargetKey, img.url) : null">
+                <img [src]="img.url" [alt]="img.filename" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200" />
+                
+                <div class="absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-between p-2.5 text-white backdrop-blur-[1px]">
+                  <span class="text-[10px] truncate max-w-full font-mono text-gray-200">{{ img.filename }}</span>
+                  <div class="flex gap-1 justify-center">
+                    @if (mediaLibraryTargetKey) {
+                      <button type="button" (click)="onImageSelect(mediaLibraryTargetKey, img.url); $event.stopPropagation()"
+                        class="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded text-[11px] font-semibold shadow">
+                        Use Image
+                      </button>
+                    }
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="text-center py-12">
+            <div class="w-12 h-12 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-2 text-xl font-bold">
+              🖼
+            </div>
+            <p class="text-sm font-semibold text-gray-700">No images found</p>
+            <p class="text-xs text-gray-400 mt-0.5">Upload an image above to populate your library.</p>
+          </div>
+        }
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-6 py-3 border-t border-gray-200 bg-gray-50 flex justify-end">
+        <button type="button" (click)="closeMediaLibrary()"
+          class="px-5 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg text-xs font-semibold transition">
+          Close
+        </button>
+      </div>
+
+    </div>
+  </div>
+  }
+
 </div>

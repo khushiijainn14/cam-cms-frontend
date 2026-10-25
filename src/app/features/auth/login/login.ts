@@ -47,18 +47,17 @@ export class Login {
       };
       this.authService.login(formData).subscribe({
         next:(res:any)=>{
-          alert("Login Successfull!!");
           localStorage.setItem('accessToken', res.accessToken);
           localStorage.setItem('refreshToken', res.refreshToken);
 
           const decoded: any = jwtDecode(res.accessToken);
-          // alert(decoded.role);
           if (decoded.role == 'admin') {
             this.router.navigate(['/adminSide']);
           } else {
             this.router.navigate(['/userSide']);
           }
         },
+
         error:(err)=> {
           this.message = err?.error?.message;
         }

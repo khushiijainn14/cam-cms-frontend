@@ -20,6 +20,17 @@ export class CreateTemplate implements OnInit, OnDestroy {
   elements: any[] = [];
   sections: any[] = [];
   tempName: string = '';
+  categories: string[] = [
+    'Business',
+    'Portfolio',
+    'Restaurant & Cafe',
+    'E-commerce',
+    'Blog & Magazine',
+    'Landing Pages',
+    'Education'
+  ];
+  tempCategory: string = 'Business';
+  tempDescription: string = '';
   middleSections: any[] = [];
   header: any;
   footer: any;
@@ -40,6 +51,13 @@ export class CreateTemplate implements OnInit, OnDestroy {
   collectionItems: any[] = [];
   allImages: any[] = [];
   isUploading: boolean = false;
+  uploadError: string = '';
+  uploadSuccess: string = '';
+  imageSearchQuery: string = '';
+  isLoadingImages: boolean = false;
+  isMediaLibraryModalOpen: boolean = false;
+  mediaLibraryTargetKey: string | null = null;
+  isDraggingFile: boolean = false;
   currentEditingKey: string | null = null;
 
   private updateSubject = new Subject<any>();
@@ -63,6 +81,8 @@ export class CreateTemplate implements OnInit, OnDestroy {
 
     const templateId = this.adminservices.getTemplateId();
     this.tempName = this.adminservices.getTemplateName();
+    this.tempCategory = this.adminservices.getTemplateCategory() || 'Business';
+    this.tempDescription = this.adminservices.getTemplateDescription() || '';
 
     if (templateId) {
       this.loadPages(templateId);
@@ -217,10 +237,12 @@ export class CreateTemplate implements OnInit, OnDestroy {
 
       this.adminservices.updateTemplateName({
         templateId,
-        name
+        name,
+        category: this.tempCategory,
+        description: this.tempDescription
       }).subscribe({
-        next: (res) => console.log('Template name auto-saved:', res),
-        error: (err) => console.error('Template name auto-save error:', err)
+        next: (res) => console.log('Template metadata auto-saved:', res),
+        error: (err) => console.error('Template metadata auto-save error:', err)
       });
     });
   }
@@ -338,20 +360,62 @@ export class CreateTemplate implements OnInit, OnDestroy {
     this.isSaving = true;
     this.saveButtonText = 'Saving...';
     this.adminservices.setTemplateName(this.tempName);
-    setTimeout(() => {
-      this.isSaving = false;
-      this.saveButtonText = 'Saved';
-      this.cdr.detectChanges();
+    this.adminservices.setTemplateCategory(this.tempCategory);
+    this.adminservices.setTemplateDescription(this.tempDescription);
+
+    const templateId = this.adminservices.getTemplateId();
+    if (templateId) {
+      this.adminservices.updateTemplateName({
+        templateId,
+        name: this.tempName,
+        category: this.tempCategory,
+        description: this.tempDescription
+      }).subscribe({
+        next: () => {
+          this.isSaving = false;
+          this.saveButtonText = 'Saved';
+          this.cdr.detectChanges();
+          setTimeout(() => {
+            this.saveButtonText = 'Save Template';
+            this.cdr.detectChanges();
+          }, 2000);
+        },
+        error: () => {
+          this.isSaving = false;
+          this.saveButtonText = 'Save Template';
+          this.cdr.detectChanges();
+        }
+      });
+    } else {
       setTimeout(() => {
-        this.saveButtonText = 'Save Template';
+        this.isSaving = false;
+        this.saveButtonText = 'Saved';
         this.cdr.detectChanges();
-      }, 2000);
-    }, 4000);
+        setTimeout(() => {
+          this.saveButtonText = 'Save Template';
+          this.cdr.detectChanges();
+        }, 2000);
+      }, 500);
+    }
   }
 
   onNameChange(event: any) {
     this.saveHistory();
     this.tempName = event.target.value;
+    this.nameUpdateSubject.next(this.tempName);
+  }
+
+  onCategoryChange(cat: string) {
+    this.saveHistory();
+    this.tempCategory = cat;
+    this.adminservices.setTemplateCategory(cat);
+    this.nameUpdateSubject.next(this.tempName);
+  }
+
+  onDescriptionChange(desc: string) {
+    this.saveHistory();
+    this.tempDescription = desc;
+    this.adminservices.setTemplateDescription(desc);
     this.nameUpdateSubject.next(this.tempName);
   }
 
@@ -638,37 +702,138 @@ export class CreateTemplate implements OnInit, OnDestroy {
     });
   }
 
-  // Image Upload Methods
-  loadImages() {
-    this.adminservices.getImages().subscribe({
-      next: (res: any) => this.allImages = res
-    });
+  // Image Upload & Media Library Methods
+  isImageField(key: string, schema?: any): boolean {
+    if (!key) return false;
+    const type = schema?.[key];
+    if (type === 'image') return true;
+    const lk = key.toLowerCase();
+    return lk.includes('image') || lk.includes('img') || lk.includes('logo') || lk.includes('avatar') || lk.includes('banner') || lk.includes('photo') || lk.includes('thumbnail') || lk.includes('icon');
   }
 
-  onImageUpload(event: any) {
-    const file = event.target.files[0];
-    if (!file) return;
-    this.isUploading = true;
-    this.adminservices.uploadImage(file).subscribe({
+  loadImages(search?: string): void {
+    this.isLoadingImages = true;
+    this.adminservices.getImages(search).subscribe({
       next: (res: any) => {
-        this.allImages.unshift(res);
-        this.isUploading = false;
-        // Auto-select for the field if we're in the modal
-        if (this.currentEditingKey) {
-          this.onImageSelect(this.currentEditingKey, res.url);
-          this.currentEditingKey = null;
-        }
+        this.allImages = res || [];
+        this.isLoadingImages = false;
         this.cdr.detectChanges();
       },
-      error: (err) => {
-        console.error('Upload failed', err);
-        this.isUploading = false;
+      error: (err: any) => {
+        console.error('Failed to load images:', err);
+        this.isLoadingImages = false;
+        this.cdr.detectChanges();
       }
     });
   }
 
-  onImageSelect(key: string, url: string) {
+  onSearchImages(query: string): void {
+    this.imageSearchQuery = query;
+    this.loadImages(query);
+  }
+
+  validateAndUploadFile(file: File, targetKey?: string): void {
+    this.uploadError = '';
+    this.uploadSuccess = '';
+
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml'];
+    const allowedExts = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.svg'];
+    const fileName = file.name.toLowerCase();
+    const hasValidExt = allowedExts.some(ext => fileName.endsWith(ext));
+
+    if (!allowedTypes.includes(file.type) && !hasValidExt) {
+      this.uploadError = 'Unsupported format. Please upload JPG, PNG, WEBP, GIF, or SVG.';
+      this.cdr.detectChanges();
+      return;
+    }
+
+    const maxSize = 5 * 1024 * 1024; // 5MB
+    if (file.size > maxSize) {
+      this.uploadError = 'File exceeds maximum allowed size of 5MB.';
+      this.cdr.detectChanges();
+      return;
+    }
+
+    this.isUploading = true;
+    this.cdr.detectChanges();
+
+    this.adminservices.uploadImage(file).subscribe({
+      next: (res: any) => {
+        this.allImages.unshift(res);
+        this.isUploading = false;
+        this.uploadSuccess = 'Image uploaded successfully!';
+        const keyToSet = targetKey || this.mediaLibraryTargetKey || this.currentEditingKey;
+        if (keyToSet) {
+          this.onImageSelect(keyToSet, res.url);
+          this.currentEditingKey = null;
+        }
+        setTimeout(() => {
+          this.uploadSuccess = '';
+          this.cdr.detectChanges();
+        }, 3000);
+        this.cdr.detectChanges();
+      },
+      error: (err: any) => {
+        this.isUploading = false;
+        this.uploadError = err?.error?.message || 'Upload failed. Please try again.';
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  onImageUpload(event: any, targetKey?: string): void {
+    const file = event.target?.files?.[0];
+    if (!file) return;
+    this.validateAndUploadFile(file, targetKey);
+    if (event.target) event.target.value = '';
+  }
+
+  onFileDrop(event: DragEvent, targetKey?: string): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDraggingFile = false;
+    const file = event.dataTransfer?.files?.[0];
+    if (file) {
+      this.validateAndUploadFile(file, targetKey);
+    }
+  }
+
+  onFileDragOver(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDraggingFile = true;
+  }
+
+  onFileDragLeave(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDraggingFile = false;
+  }
+
+  openMediaLibrary(targetKey?: string): void {
+    this.mediaLibraryTargetKey = targetKey || null;
+    this.isMediaLibraryModalOpen = true;
+    this.loadImages(this.imageSearchQuery);
+    this.cdr.detectChanges();
+  }
+
+  closeMediaLibrary(): void {
+    this.isMediaLibraryModalOpen = false;
+    this.mediaLibraryTargetKey = null;
+    this.uploadError = '';
+    this.uploadSuccess = '';
+    this.cdr.detectChanges();
+  }
+
+  onImageSelect(key: string, url: string): void {
     this.onFieldChange(key, url);
+    if (this.isMediaLibraryModalOpen) {
+      this.closeMediaLibrary();
+    }
+  }
+
+  clearImage(key: string): void {
+    this.onFieldChange(key, '');
   }
 
   // Undo/Redo Logic

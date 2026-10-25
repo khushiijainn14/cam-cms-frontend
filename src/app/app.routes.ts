@@ -30,6 +30,11 @@ export const routes: Routes = [
     path: 'template/:id',
     loadComponent: () => import('./features/users/template-preview/template-preview').then(m => m.TemplatePreview)
   },
+  {
+    path: 'builder/:id',
+    loadComponent: () => import('./features/users/user-builder/user-builder').then(m => m.UserBuilder)
+  },
 
   { path: '**', redirectTo: '' }
 ];
+

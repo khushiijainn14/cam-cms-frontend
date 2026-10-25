@@ -1,0 +1,554 @@
+<div class="h-screen flex flex-col bg-gray-50 text-gray-800 overflow-hidden">
+
+  <!-- Top Navigation & Actions Bar -->
+  <header class="h-16 bg-white border-b border-gray-200 px-6 flex items-center justify-between shrink-0 shadow-sm z-30">
+    <div class="flex items-center space-x-4">
+      <button type="button" (click)="goBack()"
+        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium transition-colors"
+        title="Back to My Websites">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+        </svg>
+        <span>Back to Websites</span>
+      </button>
+
+      <span class="text-xs px-2.5 py-1 bg-blue-50 text-blue-700 font-semibold rounded-full border border-blue-200">
+        Website Editor
+      </span>
+    </div>
+
+    <!-- Center: Editable Website Name -->
+    <div class="flex items-center justify-center">
+      <input
+        class="text-center font-bold text-gray-800 px-4 py-1.5 border border-transparent hover:border-gray-300 focus:border-blue-500 rounded-lg bg-transparent hover:bg-white focus:bg-white focus:outline-none transition text-base w-72 truncate"
+        placeholder="Website Name" [value]="websiteName" (input)="onNameChange($event)" />
+    </div>
+
+    <!-- Right: Preview & Save Actions -->
+    <div class="flex items-center space-x-3">
+      <button id="user-open-media-library-btn" type="button" (click)="openMediaLibrary()"
+        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-gray-300 hover:bg-gray-50 text-gray-700 font-semibold text-sm transition shadow-sm"
+        title="Open Media Library">
+        <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+        <span>Media Library</span>
+      </button>
+
+      <button type="button" (click)="previewWebsite()"
+        class="px-5 py-2 rounded-lg border border-gray-300 hover:bg-gray-50 text-gray-700 font-semibold text-sm transition shadow-sm">
+        Preview
+      </button>
+
+      <button type="button" (click)="saveWebsite()" [disabled]="isSaving"
+        class="px-6 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition shadow-md disabled:opacity-50">
+        {{ saveButtonText }}
+      </button>
+    </div>
+  </header>
+
+  <!-- Error State -->
+  @if (errorMessage) {
+  <div class="flex-1 flex items-center justify-center p-6">
+    <div class="bg-white p-8 rounded-2xl shadow-lg border border-red-100 text-center max-w-md w-full">
+      <div
+        class="w-16 h-16 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl font-bold">
+        !
+      </div>
+      <h3 class="text-xl font-bold text-gray-900 mb-2">Editor Error</h3>
+      <p class="text-gray-600 mb-6">{{ errorMessage }}</p>
+      <button (click)="goBack()"
+        class="w-full bg-slate-900 text-white px-4 py-3 rounded-lg font-semibold hover:bg-slate-800 transition">
+        Return to Dashboard
+      </button>
+    </div>
+  </div>
+  }
+
+  <!-- Loading State -->
+  @else if (isLoading) {
+  <div class="flex-1 flex items-center justify-center">
+    <div class="flex flex-col items-center gap-3">
+      <div class="w-10 h-10 border-4 border-gray-200 border-t-blue-600 rounded-full animate-spin"></div>
+      <p class="text-gray-500 font-medium">Loading your website editor...</p>
+    </div>
+  </div>
+  }
+
+  <!-- Main Workspace -->
+  @else {
+  <div class="flex-1 flex overflow-hidden p-6 gap-6 max-w-[1700px] w-full mx-auto">
+
+    <!-- Left Sidebar: Toolbox & Page Control -->
+    <aside class="w-80 shrink-0 flex flex-col gap-4 h-full overflow-y-auto pr-2 custom-scrollbar">
+
+      <!-- Page & Reorder Controls -->
+      <div class="flex flex-col gap-2.5 w-full bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">Active Page</span>
+          <span class="text-xs font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">{{ currentPage?.name ||
+            'Home' }}</span>
+        </div>
+
+        <button type="button" (click)="openSectionsOrderModal()"
+          class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-gray-50 border border-gray-200 text-slate-700 hover:text-blue-600 hover:border-blue-300 font-semibold text-sm shadow-sm transition active:scale-[0.98]">
+          <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+          </svg>
+          <span>Reorder Sections ({{ middleSections.length }})</span>
+        </button>
+      </div>
+
+      <!-- Element Toolbox -->
+      <div class="bg-white border border-gray-200 rounded-xl shadow-sm p-5 w-full flex-1 flex flex-col">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-bold text-base text-gray-900">Element Toolbox</h3>
+          <span class="text-xs bg-blue-50 text-blue-600 font-medium px-2 py-0.5 rounded">Drag & Drop</span>
+        </div>
+
+        @if (loadingElements) {
+        <div class="text-center py-6 text-gray-400 text-sm">Loading components...</div>
+        } @else if (elements.length > 0) {
+        <div class="grid grid-cols-2 gap-3" cdkDropList id="toolboxList" [cdkDropListConnectedTo]="middleDropIds">
+          @for (el of elements; track el.id) {
+          <div
+            class="p-3 bg-blue-50/60 border border-blue-200/80 hover:border-blue-400 rounded-lg cursor-grab active:cursor-grabbing select-none text-center transition shadow-sm hover:shadow"
+            cdkDrag [cdkDragData]="el">
+            <span class="text-xs font-semibold text-blue-900 block truncate">{{ el.name }}</span>
+          </div>
+          }
+        </div>
+        } @else {
+        <div class="text-center py-8 text-gray-400 text-xs">No toolbox items available</div>
+        }
+      </div>
+
+    </aside>
+
+    <!-- Center: Website Canvas -->
+    <main
+      class="flex-1 bg-white border border-gray-200 rounded-2xl shadow-sm h-full overflow-y-auto custom-scrollbar flex flex-col relative">
+
+      <!-- Website Header Section -->
+      @if (header) {
+      <div class="relative group border-b border-gray-100">
+        <div class="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition z-20">
+          <button type="button" (click)="selectSection(header)"
+            class="px-2.5 py-1 text-xs bg-blue-600 text-white rounded font-medium shadow hover:bg-blue-700">
+            Edit Header
+          </button>
+        </div>
+        <div appInlineEdit (update)="onInlineUpdate(header, $event)"
+          [innerHTML]="renderHtml(header.section_html, header)"></div>
+      </div>
+      }
+
+      <!-- Middle Sections -->
+      <div class="flex flex-col flex-1 divide-y divide-gray-100 min-h-[300px]">
+        @for (sec of middleSections; track sec.id; let idx = $index) {
+        <div class="relative group py-2" cdkDropList [id]="'section' + sec.id"
+          (cdkDropListDropped)="onDrop($event, sec)">
+          <!-- Action Bar for Section -->
+          <div
+            class="absolute top-3 right-4 opacity-0 group-hover:opacity-100 transition-all z-20 flex items-center gap-1.5 bg-white/95 border border-gray-200 shadow-md rounded-lg p-1">
+            <button type="button" (click)="moveSectionUp(sec, idx, $event)" [disabled]="idx === 0"
+              class="p-1 rounded text-gray-500 hover:bg-gray-100 disabled:opacity-30" title="Move Up">
+              ▲
+            </button>
+            <button type="button" (click)="moveSectionDown(sec, idx, $event)"
+              [disabled]="idx === middleSections.length - 1"
+              class="p-1 rounded text-gray-500 hover:bg-gray-100 disabled:opacity-30" title="Move Down">
+              ▼
+            </button>
+            <button type="button" (click)="onDuplicateSection(sec)"
+              class="px-2 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-100 rounded" title="Duplicate Section">
+              Copy
+            </button>
+            <button type="button" (click)="selectSection(sec)"
+              class="px-2.5 py-1 text-xs font-semibold bg-blue-600 text-white rounded hover:bg-blue-700"
+              title="Edit Properties">
+              Edit
+            </button>
+            <button type="button" (click)="onDeleteSection(sec)" class="p-1 text-red-600 hover:bg-red-50 rounded"
+              title="Delete Section">
+              ✕
+            </button>
+          </div>
+
+          <!-- Section Content or Drop Target -->
+          @if (sec.section_html) {
+          <div appInlineEdit (update)="onInlineUpdate(sec, $event)" [innerHTML]="renderHtml(sec.section_html, sec)">
+          </div>
+          } @else {
+          <div class="p-10 border-2 border-dashed border-blue-200 rounded-xl m-4 text-center bg-blue-50/30">
+            <p class="text-sm font-semibold text-blue-600">Drop a component here from the toolbox</p>
+            <p class="text-xs text-gray-400 mt-1">Hero, Contact, Blog, Features, or other elements</p>
+          </div>
+          }
+
+          <!-- Add Section Button Between Items -->
+          <div class="flex justify-center -mb-3 relative z-10 opacity-0 group-hover:opacity-100 transition">
+            <button type="button" (click)="addSection(sec)"
+              class="px-3 py-1 bg-white border border-blue-200 text-blue-600 rounded-full text-xs font-bold shadow hover:bg-blue-50 hover:border-blue-400 transition">
+              + Add Section
+            </button>
+          </div>
+        </div>
+        }
+
+        @if (middleSections.length === 0) {
+        <div class="flex-1 flex flex-col items-center justify-center p-12 text-center">
+          <div
+            class="w-12 h-12 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mb-3 text-lg font-bold">
+            +
+          </div>
+          <h4 class="font-bold text-gray-800 text-base">No content sections yet</h4>
+          <p class="text-xs text-gray-500 mt-1 mb-4">Add your first section to start building your website</p>
+          <button type="button" (click)="addSection(header || { section_order: 10 })"
+            class="px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold shadow hover:bg-blue-700 transition">
+            + Add Section
+          </button>
+        </div>
+        }
+      </div>
+
+      <!-- Website Footer Section -->
+      @if (footer) {
+      <div class="relative group border-t border-gray-100 mt-auto">
+        <div class="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition z-20">
+          <button type="button" (click)="selectSection(footer)"
+            class="px-2.5 py-1 text-xs bg-blue-600 text-white rounded font-medium shadow hover:bg-blue-700">
+            Edit Footer
+          </button>
+        </div>
+        <div appInlineEdit (update)="onInlineUpdate(footer, $event)"
+          [innerHTML]="renderHtml(footer.section_html, footer)"></div>
+      </div>
+      }
+
+    </main>
+
+  </div>
+  }
+
+  <!-- Section Properties Modal -->
+  @if (isModalOpen && editingSection) {
+  <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div
+      class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[85vh] flex flex-col border border-gray-200 overflow-hidden">
+
+      <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-gray-50">
+        <div>
+          <h3 class="font-bold text-gray-900 text-base">Edit Section Properties</h3>
+          <p class="text-xs text-gray-500">{{ editingSection.element_name || editingSection.section_type || 'Section' }}
+          </p>
+        </div>
+        <button (click)="closeModal()" class="text-gray-400 hover:text-gray-600 text-xl font-bold">✕</button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-4 flex-1">
+        @for (key of getObjectKeys(editingSection.element_schema); track key) {
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
+            {{ key.replace('_', ' ') }}
+          </label>
+
+          @if (isImageField(key, editingSection.element_schema)) {
+          <div class="space-y-3 p-3.5 bg-gray-50/80 rounded-xl border border-gray-200">
+            <div class="flex items-start gap-3.5">
+              <!-- Thumbnail Preview -->
+              <div class="w-20 h-20 rounded-lg border border-gray-300 overflow-hidden bg-white shrink-0 relative group shadow-sm flex items-center justify-center">
+                @if (editingSection.changed_data?.[key] || editingSection.default_data?.[key]) {
+                  <img [src]="editingSection.changed_data?.[key] || editingSection.default_data?.[key]"
+                       alt="Preview" class="w-full h-full object-cover" />
+                } @else {
+                  <div class="text-center p-1 text-gray-400 text-[10px]">
+                    <svg class="w-6 h-6 mx-auto mb-0.5 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    <span>No image</span>
+                  </div>
+                }
+              </div>
+
+              <!-- Input & Quick Actions -->
+              <div class="flex-1 space-y-2">
+                <input type="text"
+                  class="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                  placeholder="Paste image URL or choose below..."
+                  [value]="editingSection.changed_data?.[key] !== undefined ? editingSection.changed_data?.[key] : (editingSection.default_data?.[key] || '')"
+                  (input)="onFieldChange(key, $any($event.target).value)" />
+
+                <div class="flex items-center gap-2">
+                  <button type="button" (click)="openMediaLibrary(key)"
+                    class="px-2.5 py-1 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded shadow-sm transition">
+                    Browse Library
+                  </button>
+
+                  <label class="cursor-pointer px-2.5 py-1 text-xs font-semibold bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 rounded shadow-sm transition">
+                    Upload
+                    <input type="file" class="hidden" accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml"
+                           (change)="onImageUpload($event, key)" />
+                  </label>
+
+                  @if (editingSection.changed_data?.[key] || editingSection.default_data?.[key]) {
+                    <button type="button" (click)="clearImage(key)"
+                      class="px-2 py-1 text-xs text-red-600 hover:text-red-700 font-medium">
+                      Clear
+                    </button>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <!-- Quick Recent Pick Strip -->
+            @if (allImages.length > 0) {
+              <div>
+                <span class="text-[11px] font-semibold text-gray-500 block mb-1">Recent Library Images</span>
+                <div class="flex gap-2 overflow-x-auto pb-1 max-w-full">
+                  @for (img of allImages.slice(0, 8); track img.id) {
+                    <button type="button" (click)="onImageSelect(key, img.url)"
+                      class="w-11 h-11 rounded border hover:scale-105 transition-transform overflow-hidden shrink-0 relative"
+                      [class.border-blue-600]="(editingSection.changed_data?.[key] || editingSection.default_data?.[key]) === img.url"
+                      [class.border-gray-200]="(editingSection.changed_data?.[key] || editingSection.default_data?.[key]) !== img.url"
+                      title="Select this image">
+                      <img [src]="img.url" class="w-full h-full object-cover" />
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+          } @else if (key.includes('desc') || key.includes('text') && (editingSection.changed_data?.[key] ||
+          editingSection.default_data?.[key])?.length > 50) {
+          <textarea
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            rows="3"
+            [value]="editingSection.changed_data?.[key] !== undefined ? editingSection.changed_data?.[key] : (editingSection.default_data?.[key] || '')"
+            (input)="onFieldChange(key, $any($event.target).value)"></textarea>
+          } @else {
+          <input type="text"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            [value]="editingSection.changed_data?.[key] !== undefined ? editingSection.changed_data?.[key] : (editingSection.default_data?.[key] || '')"
+            (input)="onFieldChange(key, $any($event.target).value)" />
+          }
+        </div>
+        }
+
+        @if (getObjectKeys(editingSection.element_schema).length === 0) {
+        <p class="text-center py-6 text-gray-400 text-sm">No editable properties configured for this section.</p>
+        }
+      </div>
+
+      <div class="px-6 py-3 border-t border-gray-200 bg-gray-50 flex justify-end">
+        <button type="button" (click)="closeModal()"
+          class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold shadow">
+          Done
+        </button>
+      </div>
+
+    </div>
+  </div>
+  }
+
+  <!-- Reorder Sections Modal -->
+  @if (isSectionsOrderModalOpen) {
+  <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div
+      class="bg-white rounded-2xl shadow-2xl max-w-md w-full max-h-[80vh] flex flex-col border border-gray-200 overflow-hidden">
+
+      <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-gray-50">
+        <h3 class="font-bold text-gray-900 text-base">Reorder Website Sections</h3>
+        <button (click)="isSectionsOrderModalOpen = false"
+          class="text-gray-400 hover:text-gray-600 text-xl font-bold">✕</button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-2 flex-1" cdkDropList (cdkDropListDropped)="onSectionReorder($event)">
+        @for (s of middleSections; track s.id; let i = $index) {
+        <div
+          class="p-3 bg-gray-50 border border-gray-200 rounded-lg flex items-center justify-between cursor-move shadow-sm hover:border-blue-300"
+          cdkDrag>
+          <div class="flex items-center gap-2">
+            <span
+              class="text-xs font-bold text-blue-600 bg-blue-100 rounded-full w-5 h-5 flex items-center justify-center">{{
+              i + 1 }}</span>
+            <span class="text-sm font-semibold text-gray-800 truncate max-w-[200px]">{{ getSectionDisplayName(s,
+              'Section ' + (i + 1)) }}</span>
+          </div>
+          <span class="text-gray-400">⋮⋮</span>
+        </div>
+        }
+      </div>
+
+      <div class="px-6 py-3 border-t border-gray-200 bg-gray-50 flex justify-end">
+        <button type="button" (click)="isSectionsOrderModalOpen = false"
+          class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold shadow">
+          Apply Order
+        </button>
+      </div>
+
+    </div>
+  </div>
+  }
+
+  <!-- Live Website Preview Modal -->
+  @if (isPreviewModalOpen) {
+  <div class="fixed inset-0 bg-slate-900/90 backdrop-blur-md z-50 flex flex-col">
+    <div class="h-14 bg-slate-900 border-b border-slate-800 px-6 flex items-center justify-between text-white shrink-0">
+      <span class="font-bold text-sm">Website Preview — {{ websiteName }}</span>
+      <button type="button" (click)="closePreview()"
+        class="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-bold">
+        Close Preview ✕
+      </button>
+    </div>
+
+    <div class="flex-1 w-full bg-slate-950 flex items-center justify-center p-4 overflow-hidden">
+      <div class="w-full h-full bg-white rounded-xl shadow-2xl overflow-y-auto">
+        <div [innerHTML]="compiledPreviewHtml"></div>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- Media Library Modal -->
+  @if (isMediaLibraryModalOpen) {
+  <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[9999] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col border border-gray-200 overflow-hidden">
+      
+      <!-- Modal Header -->
+      <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-gray-50">
+        <div>
+          <h3 class="font-bold text-gray-900 text-lg">Media Library</h3>
+          <p class="text-xs text-gray-500">
+            @if (mediaLibraryTargetKey) {
+              Select or upload an image to apply to <span class="font-semibold text-blue-600">{{ mediaLibraryTargetKey.replace('_', ' ') }}</span>.
+            } @else {
+              Manage your uploaded images and media assets.
+            }
+          </p>
+        </div>
+        <button (click)="closeMediaLibrary()" class="text-gray-400 hover:text-gray-600 text-2xl font-bold">&times;</button>
+      </div>
+
+      <!-- Upload Zone & Search Bar -->
+      <div class="p-6 border-b border-gray-100 bg-white space-y-4">
+        
+        <!-- Drag & Drop Upload Area -->
+        <div 
+          (drop)="onFileDrop($event)"
+          (dragover)="onFileDragOver($event)"
+          (dragleave)="onFileDragLeave($event)"
+          [class.border-blue-500]="isDraggingFile"
+          [class.bg-blue-50]="isDraggingFile"
+          class="border-2 border-dashed border-gray-300 hover:border-blue-400 rounded-xl p-5 text-center transition-all bg-gray-50/60">
+          
+          @if (isUploading) {
+            <div class="flex flex-col items-center justify-center gap-2 py-2">
+              <div class="w-7 h-7 border-4 border-gray-200 border-t-blue-600 rounded-full animate-spin"></div>
+              <p class="text-xs font-semibold text-blue-600">Uploading image to server...</p>
+            </div>
+          } @else {
+            <div class="flex flex-col items-center justify-center gap-1.5">
+              <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              </svg>
+              <p class="text-xs text-gray-600">
+                <span class="font-semibold text-blue-600 cursor-pointer">Click to browse</span> or drag and drop your image here
+              </p>
+              <p class="text-[10px] text-gray-400">JPG, PNG, WEBP, GIF, SVG up to 5MB</p>
+              <label class="mt-1 inline-block cursor-pointer">
+                <input type="file" class="hidden" accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml"
+                       (change)="onImageUpload($event)" />
+                <span class="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-sm cursor-pointer transition inline-block">
+                  Upload Image
+                </span>
+              </label>
+            </div>
+          }
+        </div>
+
+        <!-- Feedback Alert Messages -->
+        @if (uploadError) {
+          <div class="p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-xs flex items-center justify-between">
+            <span>{{ uploadError }}</span>
+            <button (click)="uploadError = ''" class="text-red-500 font-bold ml-2 text-sm">&times;</button>
+          </div>
+        }
+        @if (uploadSuccess) {
+          <div class="p-3 bg-green-50 border border-green-200 text-green-700 rounded-lg text-xs flex items-center justify-between">
+            <span>{{ uploadSuccess }}</span>
+            <button (click)="uploadSuccess = ''" class="text-green-500 font-bold ml-2 text-sm">&times;</button>
+          </div>
+        }
+
+        <!-- Search Input -->
+        <div class="relative">
+          <input 
+            type="text" 
+            placeholder="Search images by filename..." 
+            [value]="imageSearchQuery"
+            (input)="onSearchImages($any($event.target).value)"
+            class="w-full pl-9 pr-8 py-2 rounded-lg border border-gray-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500" />
+          <svg class="w-4 h-4 text-gray-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          @if (imageSearchQuery) {
+            <button (click)="onSearchImages('')" class="absolute right-2.5 top-2 text-xs text-gray-400 hover:text-gray-600 font-bold">✕</button>
+          }
+        </div>
+
+      </div>
+
+      <!-- Images Grid Content -->
+      <div class="p-6 overflow-y-auto flex-1 max-h-[45vh]">
+        @if (isLoadingImages) {
+          <div class="flex items-center justify-center py-12">
+            <div class="w-7 h-7 border-3 border-gray-200 border-t-blue-600 rounded-full animate-spin"></div>
+          </div>
+        } @else if (allImages.length > 0) {
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+            @for (img of allImages; track img.id) {
+              <div 
+                class="group relative rounded-xl border border-gray-200 overflow-hidden bg-gray-50 aspect-square hover:shadow-md transition shadow-sm cursor-pointer"
+                (click)="mediaLibraryTargetKey ? onImageSelect(mediaLibraryTargetKey, img.url) : null">
+                <img [src]="img.url" [alt]="img.filename" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200" />
+                
+                <div class="absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-between p-2.5 text-white backdrop-blur-[1px]">
+                  <span class="text-[10px] truncate max-w-full font-mono text-gray-200">{{ img.filename }}</span>
+                  <div class="flex gap-1 justify-center">
+                    @if (mediaLibraryTargetKey) {
+                      <button type="button" (click)="onImageSelect(mediaLibraryTargetKey, img.url); $event.stopPropagation()"
+                        class="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded text-[11px] font-semibold shadow">
+                        Use Image
+                      </button>
+                    }
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="text-center py-12">
+            <div class="w-12 h-12 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-2 text-xl font-bold">
+              🖼
+            </div>
+            <p class="text-sm font-semibold text-gray-700">No images found</p>
+            <p class="text-xs text-gray-400 mt-0.5">Upload an image above to populate your library.</p>
+          </div>
+        }
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-6 py-3 border-t border-gray-200 bg-gray-50 flex justify-end">
+        <button type="button" (click)="closeMediaLibrary()"
+          class="px-5 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg text-xs font-semibold transition">
+          Close
+        </button>
+      </div>
+
+    </div>
+  </div>
+  }
+
+</div>

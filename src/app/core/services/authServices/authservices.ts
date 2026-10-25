@@ -23,11 +23,12 @@ export class Authservices {
   }
 
   isLoggedIn(): boolean {
-    // return true;
-    // console.log("jdhfiods");
-    
-    return !!localStorage.getItem('accessToken');
+    if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
+      return !!localStorage.getItem('accessToken');
+    }
+    return false;
   }
+
 
   isAdmin(){
     //check role
